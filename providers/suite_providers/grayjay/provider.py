@@ -156,6 +156,17 @@ class GrayjayProvider:
             extras={
                 "grayjay_url": v.get("url"),
                 "author": author.get("name"),
+                # Identity of the creator, not just their name: a shell
+                # can offer "subscribe" straight from something of
+                # theirs without a second plugin call. Kept separate
+                # from "author" so that stays a display string.
+                "channel": {
+                    "id": str(author.get("id", {}).get("value")
+                              or author.get("url") or ""),
+                    "name": author.get("name") or "",
+                    "url": author.get("url"),
+                    "thumbnail": author.get("thumbnail"),
+                } if author.get("name") else None,
                 "is_live": bool(v.get("isLive")),
                 "plugin": self.config.name,
             },
