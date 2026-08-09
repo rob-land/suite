@@ -12,6 +12,7 @@ thread segfaults). That also serializes calls into the engine for free.
 from __future__ import annotations
 
 import asyncio
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -28,6 +29,9 @@ from .host import PluginConfig, PluginError, PluginHost
 #: Source kinds we can hand to mpv directly, best first.
 _STREAM_PRIORITY = ("HLSSource", "DashSource", "VideoUrlSource",
                     "DashManifestRawSource", "VideoUrlRangeSource")
+
+
+log = logging.getLogger(__name__)
 
 
 def _sources(descriptor: Any) -> list[dict]:
@@ -148,7 +152,7 @@ class GrayjayProvider:
             provider_id=self.source_id,
             provider_item_id=str(vid.get("value") or v.get("url") or ""),
             title=v.get("name") or "",
-            content_type=ContentType.MOVIE,
+            content_type=ContentType.VIDEO,
             description=v.get("description") or "",
             runtime_seconds=int(v.get("duration") or 0) or None,
             poster_url=_thumbnail(v),
@@ -209,6 +213,44 @@ class GrayjayProvider:
             return []
         pager = await self._call("search", query, None, None, None)
         return [self._to_item(v) for v in self._results(pager)]
+
+    async def get_channel_contents(self, channel_url: str,
+                                   limit: int = 24) -> list[MediaItem]:
+        """Recent items from one creator.
+
+        Plugins expose this as ``getChannelContents(url)``; a plugin
+        that doesn't implement it yields nothing rather than raising,
+        so one uncooperative source can't break a merged feed.
+        """
+        if not channel_url:
+            return []
+        try:
+            pager = await self._call("getChannelContents", channel_url)
+        except Exception:
+            log.debug("%s has no getChannelContents", self.config.name)
+            return []
+        return [self._to_item(v) for v in self._results(pager)[:limit]]
+
+    async def search_channels(self, query: str,
+                              limit: int = 24) -> list[dict]:
+        """Creator search results as plain dicts (id/name/url/thumbnail)."""
+        if not query.strip():
+            return []
+        try:
+            pager = await self._call("searchChannels", query)
+        except Exception:
+            log.debug("%s has no searchChannels", self.config.name)
+            return []
+        out = []
+        for c in self._results(pager)[:limit]:
+            cid = c.get("id") or {}
+            out.append({
+                "id": str(cid.get("value") or c.get("url") or ""),
+                "name": c.get("name") or "",
+                "url": c.get("url"),
+                "thumbnail": c.get("thumbnail"),
+            })
+        return [c for c in out if c["id"] and c["name"]]
 
     async def get_continue_watching(self, credentials=None,
                                     max_content_rating_index=None,

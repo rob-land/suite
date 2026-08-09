@@ -28,6 +28,11 @@ class ContentType(str, Enum):
     MUSIC_ARTIST = "music_artist"
     PODCAST = "podcast"
     PODCAST_EPISODE = "podcast_episode"
+    #: A standalone video from a feed source — a YouTube/PeerTube clip.
+    #: Not a MOVIE: it has no year, no runtime worth showing, and
+    #: filing it as one puts clips in a shell's Movies section and
+    #: risks title-matching them against real films.
+    VIDEO = "video"
     OTHER = "other"
 
 
