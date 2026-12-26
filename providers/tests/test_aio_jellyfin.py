@@ -116,3 +116,22 @@ def test_udp_discovery_against_fake_server():
     assert servers[0].name == "Home"
     assert servers[0].url == "http://127.0.0.1:8096"
     assert servers[0].server_id == "abc"
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("TV-Y", "TV-Y"), ("TV-Y7", "TV-Y7"), ("TV-Y7-FV", "TV-Y7"),
+    ("TV-G", "TV-G"), ("TV-PG", "TV-PG"), ("TV-14", "TV-14"),
+    ("TV-MA", "TV-MA"), ("tv 14", "TV-14"), ("TVPG", "TV-PG"),
+    ("G", "G"), ("PG", "PG"), ("PG-13", "PG-13"), ("R", "R"),
+    ("NC-17", "NC-17"),
+])
+def test_map_rating_accepts_every_spelling(raw, expected):
+    from suite_providers.aio.jellyfin._helpers import map_rating
+    assert map_rating(raw).value == expected
+
+
+@pytest.mark.parametrize("raw", [None, "", "Approved", "NR"])
+def test_map_rating_unknown_stays_unrated(raw):
+    """Kid mode fails closed on None, so never guess."""
+    from suite_providers.aio.jellyfin._helpers import map_rating
+    assert map_rating(raw) is None

@@ -1,5 +1,6 @@
 """Stateless helpers + constants for the Jellyfin provider mixins."""
 
+import re
 import socket
 import uuid
 
@@ -96,7 +97,9 @@ def seconds_to_ticks(seconds: float) -> int:
 def map_rating(jf_rating: str | None) -> ContentRating | None:
     if not jf_rating:
         return None
-    upper = jf_rating.strip().upper().replace(" ", "")
+    # Servers send "TV-PG", "TV PG" or "TVPG" depending on the scraper;
+    # compare without separators so every spelling lands on one key.
+    key = re.sub(r"[\s_-]+", "", jf_rating.upper())
     aliases = {
         "G": ContentRating.G,
         "TVY": ContentRating.TV_Y,
@@ -106,11 +109,9 @@ def map_rating(jf_rating: str | None) -> ContentRating | None:
         "PG": ContentRating.PG,
         "TVPG": ContentRating.TV_PG,
         "PG13": ContentRating.PG_13,
-        "PG-13": ContentRating.PG_13,
         "TV14": ContentRating.TV_14,
         "R": ContentRating.R,
         "TVMA": ContentRating.TV_MA,
         "NC17": ContentRating.NC_17,
-        "NC-17": ContentRating.NC_17,
     }
-    return aliases.get(upper)
+    return aliases.get(key)
